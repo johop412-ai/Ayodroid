@@ -1,0 +1,16 @@
+name: Ayodroid
+options:
+  bundleIdPrefix: dev.xddldev
+  deploymentTarget:
+    iOS: "15.5"
+targets:
+  Ayodroid:
+    type: application
+    platform: iOS
+    sources: [Sources/Ayodroid]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.xddldev.ayodroid
+        INFOPLIST_FILE: Sources/Ayodroid/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO

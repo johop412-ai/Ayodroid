@@ -1,0 +1,27 @@
+#!/bin/bash
+# Build QEMU upstream (aarch64-softmmu, TCI interpreter = no JIT) for iOS arm64.
+# Chạy trên macOS có Xcode. Kết quả: core/build/libqemu-aarch64-softmmu.dylib
+set -euo pipefail
+QEMU_VER="${QEMU_VER:-10.0.12}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SRC="$ROOT/build/qemu-$QEMU_VER"
+mkdir -p "$ROOT/build"
+if [ ! -d "$SRC" ]; then
+  curl -L "https://download.qemu.org/qemu-$QEMU_VER.tar.xz" -o "$ROOT/build/qemu.tar.xz"
+  tar -xf "$ROOT/build/qemu.tar.xz" -C "$ROOT/build"
+fi
+SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+export CC="$(xcrun --sdk iphoneos -f clang) -arch arm64 -isysroot $SDK -miphoneos-version-min=15.5"
+export CXX="$CC++"
+mkdir -p "$SRC/_build" && cd "$SRC/_build"
+../configure \
+  --target-list=aarch64-softmmu \
+  --enable-tcg-interpreter \
+  --enable-shared-lib \
+  --disable-cocoa --disable-sdl --disable-gtk --disable-vnc --disable-spice \
+  --disable-docs --disable-tools --disable-guest-agent --disable-hvf \
+  --disable-curl --disable-libusb --disable-tpm --disable-brlapi \
+  --cpu=arm64 --cross-prefix=""
+make -j"$(sysctl -n hw.ncpu)" libqemu-aarch64-softmmu.dylib
+cp libqemu-aarch64-softmmu.dylib "$ROOT/build/"
+echo "OK: $ROOT/build/libqemu-aarch64-softmmu.dylib"
