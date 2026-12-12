@@ -1,0 +1,53 @@
+#!/bin/bash
+# Build thư viện phụ thuộc QEMU cho iOS arm64: libffi, glib, pixman.
+# Chạy trên macOS. Kết quả: core/build/sysroot/{lib,include}
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+B="$ROOT/build"; SYS="$B/sysroot"; mkdir -p "$B" "$SYS"
+SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+CLANG="$(xcrun --sdk iphoneos -f clang)"
+cat > "$B/cross-ios.meson" <<MESON
+[binaries]
+c = ['$CLANG', '-arch', 'arm64', '-isysroot', '$SDK', '-miphoneos-version-min=15.5']
+cpp = ['$CLANG++', '-arch', 'arm64', '-isysroot', '$SDK', '-miphoneos-version-min=15.5']
+ar = 'ar'
+strip = 'strip'
+pkgconfig = 'pkg-config'
+[host_machine]
+system = 'darwin'
+subsystem = 'ios'
+cpu_family = 'aarch64'
+cpu = 'arm64'
+endian = 'little'
+[properties]
+needs_exe_wrapper = true
+MESON
+export PKG_CONFIG_LIBDIR="$SYS/lib/pkgconfig"
+fetch() { [ -d "$B/$2" ] || { curl -L "$1" -o "$B/$2.tar.xz"; tar -xf "$B/$2.tar.xz" -C "$B"; }; }
+# libffi
+fetch https://github.com/libffi/libffi/releases/download/v3.5.0/libffi-3.5.0.tar.gz libffi-3.5.0 || true
+if [ ! -f "$SYS/lib/libffi.a" ]; then
+  cd "$B/libffi-3.5.0"
+  CC="$CLANG -arch arm64 -isysroot $SDK -miphoneos-version-min=15.5" \
+  ./configure --host=aarch64-apple-darwin --prefix="$SYS" --disable-shared --enable-static
+  make -j"$(sysctl -n hw.ncpu)" && make install
+fi
+# glib
+fetch https://download.gnome.org/sources/glib/2.83/glib-2.83.0.tar.xz glib-2.83.0
+if [ ! -f "$SYS/lib/libglib-2.0.a" ]; then
+  meson setup "$B/glib-2.83.0/_build" "$B/glib-2.83.0" --cross-file "$B/cross-ios.meson" \
+    --prefix="$SYS" --default-library=static \
+    -Dtests=false -Dnls=disabled -Dintrospection=disabled -Dselinux=disabled \
+    -Dlibmount=disabled -Ddtrace=disabled -Dman-pages=disabled -Dxattr=false
+  ninja -C "$B/glib-2.83.0/_build" && ninja -C "$B/glib-2.83.0/_build" install
+fi
+# pixman
+fetch https://www.cairographics.org/releases/pixman-0.38.0.tar.gz pixman-0.38.0 || true
+if [ ! -f "$SYS/lib/libpixman-1.a" ]; then
+  cd "$B/pixman-0.38.0"
+  CC="$CLANG -arch arm64 -isysroot $SDK -miphoneos-version-min=15.5" \
+  ./configure --host=aarch64-apple-darwin --prefix="$SYS" --disable-shared \
+    --disable-gtk --disable-libpng --disable-arm-iwmmxt
+  make -j"$(sysctl -n hw.ncpu)" && make install
+fi
+echo "OK deps: $SYS"
