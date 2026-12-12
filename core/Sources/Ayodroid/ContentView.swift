@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var vm = VMController()
+    @State private var input = ""
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
@@ -14,12 +15,18 @@ struct ContentView: View {
                         .buttonStyle(.borderedProminent).tint(.gray)
                 }.padding(12)
                 ScrollView {
-                    Text(vm.console.isEmpty ? "Giai đoạn 1: boot kernel Linux arm64, không JIT." : vm.console)
+                    Text(vm.console.isEmpty ? "Giai đoạn 2: bàn phím, mạng, đĩa userdata." : vm.console)
                         .font(.system(.caption, design: .monospaced))
                         .foregroundColor(.green)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
                 }
+                HStack {
+                    TextField("Gõ lệnh cho guest…", text: $input)
+                        .textFieldStyle(.roundedBorder).autocapitalization(.none).disableAutocorrection(true)
+                        .onSubmit { vm.send(input); input = "" }
+                    Button("Gửi") { vm.send(input); input = "" }
+                }.padding(12)
             }
         }
     }

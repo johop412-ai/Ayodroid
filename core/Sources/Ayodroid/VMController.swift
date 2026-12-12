@@ -7,6 +7,8 @@ final class VMController: ObservableObject {
     @Published var state = "idle"
     @Published var running = false
     private var thread: Thread?
+    private var stdinWrite: Int32 = -1
+    func send(_ line: String) { guard stdinWrite >= 0 else { return }; let t = line + "\n"; _ = t.withCString { write(stdinWrite, $0, strlen($0)) } }
 
     func toggle() { running ? stop() : start() }
 
@@ -25,6 +27,11 @@ final class VMController: ObservableObject {
 
     private func runQemu() {
         let bundle = Bundle.main.bundlePath
+        let docs = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
+        if !FileManager.default.fileExists(atPath: docs + "/userdata.raw") {
+            FileManager.default.createFile(atPath: docs + "/userdata.raw", contents: nil)
+            if let h = FileHandle(forWritingAtPath: docs + "/userdata.raw") { h.truncateFile(atOffset: 512 << 20); h.closeFile() }
+        }
         let dylib = bundle + "/Frameworks/libqemu-aarch64-softmmu.dylib"
         guard let handle = dlopen(dylib, RTLD_NOW) else {
             log("dlopen failed: \(String(cString: dlerror()))\n"); return
@@ -37,6 +44,7 @@ final class VMController: ObservableObject {
         let qemuInit = unsafeBitCast(iSym, to: QemuInit.self)
         let qemuLoop = unsafeBitCast(lSym, to: QemuLoop.self)
         // Nối stdout/stderr vào console trong app
+        var inFds: [Int32] = [0, 0]; pipe(&inFds); stdinWrite = inFds[1]; dup2(inFds[0], STDIN_FILENO)
         var fds: [Int32] = [0, 0]; pipe(&fds)
         dup2(fds[1], STDOUT_FILENO); dup2(fds[1], STDERR_FILENO)
         setvbuf(stdout, nil, _IONBF, 0); setvbuf(stderr, nil, _IONBF, 0)
@@ -52,7 +60,8 @@ final class VMController: ObservableObject {
             "-kernel", bundle + "/vmlinuz-virt",
             "-initrd", bundle + "/initramfs-virt",
             "-append", "console=ttyAMA0 loglevel=7",
-            "-nographic", "-nic", "none",
+            "-nographic", "-nic", "user,model=virtio-net-pci",
+            "-drive", "file=" + docs + "/userdata.raw,format=raw,if=virtio",
             "-L", bundle + "/pc-bios",
         ]
         log("Ayodroid GĐ1: QEMU TCI, no JIT\n" + args.joined(separator: " ") + "\n")
