@@ -40,6 +40,20 @@ if [ ! -f "$SYS/lib/libglib-2.0.a" ]; then
     -Dtests=false -Dnls=disabled -Dintrospection=disabled -Dselinux=disabled \
     -Dlibmount=disabled -Ddtrace=disabled -Dman-pages=disabled -Dxattr=false
   ninja -C "$B/glib-2.83.0/_build" && ninja -C "$B/glib-2.83.0/_build" install
+  # meson không cài .pc/.a glib vào sysroot trong cross build này: chép tay
+  find "$B/glib-2.83.0/_build" -name "libg*.a" -exec cp {} "$SYS/lib/" \;
+  for n in glib-2.0 gobject-2.0 gio-2.0 gmodule-2.0 gthread-2.0; do
+    cat > "$SYS/lib/pkgconfig/$n.pc" <<PC
+prefix=$SYS
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+Name: $n
+Description: $n
+Version: 2.83.0
+Libs: -L\${libdir} -l${n%-2.0}-2.0
+Cflags: -I\${includedir} -I\${includedir}/glib-2.0 -I\${libdir}/glib-2.0/include
+PC
+  done
 fi
 # pixman
 fetch https://www.cairographics.org/releases/pixman-0.38.0.tar.gz pixman-0.38.0 || true
