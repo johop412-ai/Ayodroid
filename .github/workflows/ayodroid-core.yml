@@ -11,10 +11,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Tools
         run: brew install meson ninja pkg-config xcodegen || true
-      - name: Dependencies
-        run: bash core/scripts/build-deps-ios.sh
-      - name: QEMU TCI
-        run: bash core/scripts/build-qemu-ios.sh
+      - name: QEMU via proven script
+        run: bash scripts/fetch_sources.sh && AYODROID_NO_JIT=1 bash scripts/build_ios.sh && mkdir -p core/build && cp build/ios-arm64/lib/libqemu-aarch64-softmmu.dylib core/build/
       - name: Kernel
         run: bash core/scripts/fetch-kernel.sh
       - name: Package IPA
