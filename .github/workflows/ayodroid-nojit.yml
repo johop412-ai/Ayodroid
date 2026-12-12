@@ -17,7 +17,7 @@ jobs:
           rustup target add aarch64-apple-ios || true
           xcodebuild -version
       - name: Build Ayodroid IPA (no JIT, TCI interpreter)
-        run: ./scripts/ci_build.sh build/Ayodroid-noJIT.ipa
+        run: bash scripts/ci_build.sh build/Ayodroid-noJIT.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: Ayodroid-noJIT-IPA
