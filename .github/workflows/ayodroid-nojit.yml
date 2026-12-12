@@ -1,0 +1,24 @@
+name: Ayodroid no-JIT IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [ayodroid]
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 300
+    env:
+      AYODROID_NO_JIT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          brew install meson ninja pkg-config xcodegen qemu || true
+          rustup target add aarch64-apple-ios || true
+          xcodebuild -version
+      - name: Build Ayodroid IPA (no JIT, TCI interpreter)
+        run: ./scripts/ci_build.sh build/Ayodroid-noJIT.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ayodroid-noJIT-IPA
+          path: build/Ayodroid-noJIT.ipa
