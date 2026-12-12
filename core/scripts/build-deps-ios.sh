@@ -50,4 +50,4 @@ if [ ! -f "$SYS/lib/libpixman-1.a" ]; then
     --disable-gtk --disable-libpng --disable-arm-iwmmxt
   make -j"$(sysctl -n hw.ncpu)" && make install
 fi
-find "$SYS" -name "*.pc" -exec cp {} "$SYS/lib/pkgconfig/" \; ; ls "$SYS/lib/pkgconfig"; echo "OK deps: $SYS"
+find "$SYS" \( -name "*.pc" -o -name "libglib*" -o -name "libgobject*" \) -print; find "$SYS" -name "*.pc" -exec cp {} "$SYS/lib/pkgconfig/" \; ; ls "$SYS/lib/pkgconfig"; echo "OK deps: $SYS"
