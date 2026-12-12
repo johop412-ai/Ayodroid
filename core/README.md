@@ -8,3 +8,5 @@ Giai đoạn 1: boot kernel Linux arm64, console hiện trong app.
 - `scripts/fetch-kernel.sh` — tải kernel/initramfs arm64
 
 QEMU © QEMU project, GPL-2.0. Kernel Linux GPL-2.0. Code Ayodroid của xddldev.
+
+Build: script QEMU đã chứng minh.
