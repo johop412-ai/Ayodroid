@@ -41,6 +41,8 @@ if [ ! -f "$SYS/lib/libglib-2.0.a" ]; then
     -Dlibmount=disabled -Ddtrace=disabled -Dman-pages=disabled -Dxattr=false
   ninja -C "$B/glib-2.83.0/_build" && ninja -C "$B/glib-2.83.0/_build" install
   # meson không cài .pc/.a glib vào sysroot trong cross build này: chép tay
+  sed -i '' -E 's/#define GLIB_SIZEOF_(SIZE_T|VOID_P|LONG) [0-9]+/#define GLIB_SIZEOF_\1 8/' "$SYS/lib/glib-2.0/include/glibconfig.h" 2>/dev/null || true
+  grep GLIB_SIZEOF "$SYS/lib/glib-2.0/include/glibconfig.h" || true
   find "$B/glib-2.83.0/_build" -name "libg*.a" -exec cp {} "$SYS/lib/" \;
   for n in glib-2.0 gobject-2.0 gio-2.0 gmodule-2.0 gthread-2.0; do
     cat > "$SYS/lib/pkgconfig/$n.pc" <<PC
