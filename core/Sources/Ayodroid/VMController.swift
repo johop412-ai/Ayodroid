@@ -29,11 +29,22 @@ final class VMController: ObservableObject {
         guard let handle = dlopen(dylib, RTLD_NOW) else {
             log("dlopen failed: \(String(cString: dlerror()))\n"); return
         }
-        typealias QemuMain = @convention(c) (Int32, UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> Int32
-        guard let sym = dlsym(handle, "qemu_main") else {
-            log("qemu_main not found\n"); return
+        typealias QemuInit = @convention(c) (Int32, UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?) -> Void
+        typealias QemuLoop = @convention(c) () -> Void
+        guard let iSym = dlsym(handle, "qemu_init"), let lSym = dlsym(handle, "qemu_main_loop") else {
+            log("qemu_init/main_loop not found\n"); return
         }
-        let qemuMain = unsafeBitCast(sym, to: QemuMain.self)
+        let qemuInit = unsafeBitCast(iSym, to: QemuInit.self)
+        let qemuLoop = unsafeBitCast(lSym, to: QemuLoop.self)
+        // Nối stdout/stderr vào console trong app
+        var fds: [Int32] = [0, 0]; pipe(&fds)
+        dup2(fds[1], STDOUT_FILENO); dup2(fds[1], STDERR_FILENO)
+        setvbuf(stdout, nil, _IONBF, 0); setvbuf(stderr, nil, _IONBF, 0)
+        Thread.detachNewThread { [weak self] in
+            var buf = [UInt8](repeating: 0, count: 4096)
+            while true { let n = read(fds[0], &buf, buf.count); if n <= 0 { break }
+                self?.log(String(decoding: buf[0..<n], as: UTF8.self)) }
+        }
         let args = [
             "qemu-system-aarch64",
             "-M", "virt", "-cpu", "cortex-a72", "-smp", "2", "-m", "1024",
@@ -46,8 +57,10 @@ final class VMController: ObservableObject {
         ]
         log("Ayodroid GĐ1: QEMU TCI, no JIT\n" + args.joined(separator: " ") + "\n")
         var cargs: [UnsafeMutablePointer<CChar>?] = args.map { strdup($0) } + [nil]
-        let rc = qemuMain(Int32(args.count), &cargs)
-        log("\nQEMU exited rc=\(rc)\n")
-        DispatchQueue.main.async { self.running = false; self.state = "exited \(rc)" }
+        qemuInit(Int32(args.count), &cargs)
+        log("qemu_init xong, vào main loop\n")
+        qemuLoop()
+        log("\nQEMU exited\n")
+        DispatchQueue.main.async { self.running = false; self.state = "exited" }
     }
 }
