@@ -13,6 +13,10 @@ fi
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
 export CC="$(xcrun --sdk iphoneos -f clang) -arch arm64 -isysroot $SDK -miphoneos-version-min=15.5"
 export CXX="$CC++"
+SYS="$ROOT/build/sysroot"
+export PKG_CONFIG_LIBDIR="$SYS/lib/pkgconfig"
+export CFLAGS="-I$SYS/include"
+export LDFLAGS="-L$SYS/lib"
 mkdir -p "$SRC/_build" && cd "$SRC/_build"
 ../configure \
   --target-list=aarch64-softmmu \
@@ -21,7 +25,8 @@ mkdir -p "$SRC/_build" && cd "$SRC/_build"
   --disable-cocoa --disable-sdl --disable-gtk --disable-vnc --disable-spice \
   --disable-docs --disable-tools --disable-guest-agent --disable-hvf \
   --disable-curl --disable-libusb --disable-tpm --disable-brlapi \
-  --cpu=arm64 --cross-prefix=""
+  --cpu=arm64 --cross-prefix="" \
+  --extra-cflags="$CFLAGS" --extra-ldflags="$LDFLAGS"
 make -j"$(sysctl -n hw.ncpu)" libqemu-aarch64-softmmu.dylib
 cp libqemu-aarch64-softmmu.dylib "$ROOT/build/"
 echo "OK: $ROOT/build/libqemu-aarch64-softmmu.dylib"
