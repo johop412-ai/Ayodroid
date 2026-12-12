@@ -4,10 +4,10 @@
 set -euo pipefail
 QEMU_VER="${QEMU_VER:-10.0.12}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$ROOT/build/qemu-$QEMU_VER"
+SRC="$ROOT/build/qemu-$QEMU_VER-utm"
 mkdir -p "$ROOT/build"
 if [ ! -d "$SRC" ]; then
-  curl -L "https://download.qemu.org/qemu-$QEMU_VER.tar.xz" -o "$ROOT/build/qemu.tar.xz"
+  curl -L "https://github.com/utmapp/qemu/releases/download/v$QEMU_VER-utm/qemu-$QEMU_VER-utm.tar.xz" -o "$ROOT/build/qemu.tar.xz"
   tar -xf "$ROOT/build/qemu.tar.xz" -C "$ROOT/build"
 fi
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
