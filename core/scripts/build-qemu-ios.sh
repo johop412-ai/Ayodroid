@@ -17,7 +17,7 @@ SYS="$ROOT/build/sysroot"
 export PKG_CONFIG_PATH="$(find "$SYS" -type d -name pkgconfig | tr "\n" ":")"
 ls -R "$SYS" | head -50
 export CFLAGS="-I$SYS/include"
-export LDFLAGS="-L$SYS/lib"
+export LDFLAGS="-arch arm64 -isysroot $SDK -miphoneos-version-min=15.5 -L$SYS/lib"
 mkdir -p "$SRC/_build" && cd "$SRC/_build"
 ../configure \
   --target-list=aarch64-softmmu \
@@ -26,6 +26,7 @@ mkdir -p "$SRC/_build" && cd "$SRC/_build"
   --disable-cocoa --disable-sdl --disable-gtk --disable-vnc --disable-spice \
   --disable-docs --disable-tools --disable-guest-agent --disable-hvf \
   --disable-curl --disable-libusb --disable-tpm --disable-brlapi \
+  --disable-gnutls --disable-png --disable-zstd --disable-bzip2 --disable-snappy --disable-lzo --disable-nettle --disable-gcrypt \
   --cpu=arm64 --cross-prefix="" \
   --extra-cflags="$CFLAGS" --extra-ldflags="$LDFLAGS"
 make -j"$(sysctl -n hw.ncpu)" libqemu-aarch64-softmmu.dylib

@@ -36,7 +36,7 @@ fi
 fetch https://download.gnome.org/sources/glib/2.83/glib-2.83.0.tar.xz glib-2.83.0
 if [ ! -f "$SYS/lib/libglib-2.0.a" ]; then
   meson setup "$B/glib-2.83.0/_build" "$B/glib-2.83.0" --cross-file "$B/cross-ios.meson" \
-    --prefix="$SYS" --default-library=static \
+    --prefix="$SYS" --libdir=lib --default-library=static \
     -Dtests=false -Dnls=disabled -Dintrospection=disabled -Dselinux=disabled \
     -Dlibmount=disabled -Ddtrace=disabled -Dman-pages=disabled -Dxattr=false
   ninja -C "$B/glib-2.83.0/_build" && ninja -C "$B/glib-2.83.0/_build" install
@@ -50,4 +50,4 @@ if [ ! -f "$SYS/lib/libpixman-1.a" ]; then
     --disable-gtk --disable-libpng --disable-arm-iwmmxt
   make -j"$(sysctl -n hw.ncpu)" && make install
 fi
-echo "OK deps: $SYS"
+ls "$SYS/lib/pkgconfig"; echo "OK deps: $SYS"
