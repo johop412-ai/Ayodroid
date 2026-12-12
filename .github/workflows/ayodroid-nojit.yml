@@ -1,8 +1,6 @@
 name: Ayodroid no-JIT IPA
 on:
   workflow_dispatch:
-  push:
-    branches: [ayodroid]
 jobs:
   build:
     runs-on: macos-26
