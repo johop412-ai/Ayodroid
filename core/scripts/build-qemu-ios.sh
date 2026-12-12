@@ -23,7 +23,7 @@ mkdir -p "$SRC/_build" && cd "$SRC/_build"
   --target-list=aarch64-softmmu \
   --enable-tcg-interpreter \
   --enable-shared-lib \
-  --disable-cocoa --disable-sdl --disable-gtk --disable-vnc --disable-spice \
+  --disable-cocoa --disable-sdl --disable-gtk --disable-vnc --disable-spice --disable-coreaudio \
   --disable-docs --disable-tools --disable-guest-agent --disable-hvf \
   --disable-curl --disable-libusb --disable-tpm --disable-brlapi \
   --disable-gnutls --disable-png --disable-zstd --disable-bzip2 --disable-snappy --disable-lzo --disable-nettle --disable-gcrypt \
