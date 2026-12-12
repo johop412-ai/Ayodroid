@@ -12,13 +12,13 @@ jobs:
       - name: Tools
         run: brew install meson ninja pkg-config xcodegen || true
       - name: Dependencies
-        run: ./core/scripts/build-deps-ios.sh
+        run: bash core/scripts/build-deps-ios.sh
       - name: QEMU TCI
-        run: ./core/scripts/build-qemu-ios.sh
+        run: bash core/scripts/build-qemu-ios.sh
       - name: Kernel
-        run: ./core/scripts/fetch-kernel.sh
+        run: bash core/scripts/fetch-kernel.sh
       - name: Package IPA
-        run: ./core/scripts/package-ipa.sh
+        run: bash core/scripts/package-ipa.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Ayodroid-core-IPA
