@@ -177,6 +177,7 @@ stage_qemu() {
             --cross-prefix="" \
             --target-list=aarch64-softmmu \
             --enable-shared-lib \
+            ${AYODROID_NO_JIT:+--enable-tcg-interpreter} \
             --with-coroutine=libucontext \
             --enable-slirp \
             --disable-cocoa --disable-sdl --disable-gtk --disable-coreaudio \

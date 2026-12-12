@@ -239,7 +239,7 @@ final class QemuRunner: ObservableObject {
             // Forcing it on (rather than "auto") also disables the RWX fallback,
             // so a genuine failure surfaces as itself instead of as a confusing
             // "Operation not permitted".
-            "-accel", "tcg,tb-size=256,thread=multi,split-wx=on",
+            "-accel", "tcg,tb-size=64,thread=multi,split-wx=off",
 
             "-kernel", "\(bundle)/vmlinuz-virt",
             "-initrd", "\(bundle)/initramfs-virt",
@@ -1100,7 +1100,7 @@ final class QemuRunner: ObservableObject {
             "-cpu", machineCpu,
             "-smp", "\(machineSmp)",
             "-m", "\(memMiB)",
-            "-accel", "tcg,tb-size=256,thread=multi,split-wx=on",
+            "-accel", "tcg,tb-size=64,thread=multi,split-wx=off",
 
             // The balloon was written earlier and never put on the machine, so
             // nothing could ever reclaim guest memory. With it present the guest

@@ -462,17 +462,14 @@ struct ContentView: View {
         // network round trip, and nothing on this screen should wait for it.
         Task { await guest.checkForUpdates() }
 
-        if !JITBootstrap.ready {
-            HuskLog.log("ui", "no JIT yet; waiting for a debugger")
-            return
-        }
+        // Ayodroid no-JIT: QEMU is built with the TCI bytecode interpreter,
+        // so Android starts without a debugger. No JIT region to claim.
+        HuskLog.log("ui", "Ayodroid no-JIT mode; skipping JIT claim")
 
         // Claim the JIT region now, on the first foreground pass after the debugger
         // attaches, while it is still running. Waiting for the Start button means
         // iOS has often suspended the debugger, causing unserviced brk freezes.
         // After the first call this is a no-op, and on success it also detaches the debugger.
-        JITBootstrap.prewarm()
-
         // Start on launch, when that is what was asked for.
         //
         // This deliberately did nothing for a long time, and the reason was
@@ -509,18 +506,12 @@ struct ContentView: View {
     /// the action behind a button reads as a button that does nothing, so the
     /// JIT prompt is raised here instead.
     private func startFromLibrary() {
-        guard JITBootstrap.ready else {
-            HuskLog.log("ui", "start asked for without JIT; enabling with \(jit.resolvedMethod.title)")
-            jit.enable()
-            return
-        }
         start()
     }
 
     private func start() {
         guard !started else { return }
-        guard JITBootstrap.ready else { return }
-        HuskLog.log("ui", "JIT is available; starting QEMU")
+        HuskLog.log("ui", "Ayodroid no-JIT; starting QEMU (TCI interpreter)")
         // Take the JIT region at the last moment before QEMU, as well as before
         // the download. Whichever comes first wins; the second call is a no-op.
         //
@@ -541,20 +532,6 @@ struct ContentView: View {
         // wrong for iOS 26: StikDebug attaches there without servicing traps,
         // because on that OS it does not need to, and Husk read that as "no
         // executable memory" and refused to start a guest that would have run.
-        if !JITBootstrap.prewarm(), !JITBootstrap.isLive {
-            guard JITBootstrap.mapJITWorks else {
-                HuskLog.log("jit", "refusing to start QEMU: no trap servicer is "
-                                 + "answering and MAP_JIT does not execute here")
-                // Said on screen too: a Start button that silently does nothing reads as a hang (#122).
-                host.say("Android can't start without JIT",
-                         JITBootstrap.lastFailure ?? "Husk could not get executable memory. Turn JIT on again (Settings > JIT) and retry.",
-                         good: false)
-                booting = false
-                return
-            }
-            HuskLog.log("jit", "no dual mapping, but MAP_JIT executes -- letting "
-                             + "QEMU map its own buffer")
-        }
         // A PS4 game started in this run holds the same JIT region QEMU would take.
         if let console = husk_console_loaded_game() {
             HuskLog.log("jit", "refusing to start QEMU: \(String(cString: console)) is loaded in this run; close Husk first")

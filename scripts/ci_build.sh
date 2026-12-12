@@ -5,7 +5,7 @@
 set -euo pipefail
 
 HUSK_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="${1:-$HUSK_ROOT/build/Husk.ipa}"
+OUT="${1:-$HUSK_ROOT/build/Ayodroid.ipa}"
 cd "$HUSK_ROOT"
 
 step() { printf '\n\033[1;34m##### %s\033[0m\n' "$*"; }
@@ -36,9 +36,13 @@ fi
 step "QEMU"
 ./scripts/build_ios.sh qemu
 
-step "integrate Husk sources into QEMU, then rebuild it"
-./scripts/integrate_husk.sh
-./scripts/build_ios.sh qemurebuild
+if [ -n "${AYODROID_NO_JIT:-}" ]; then
+    step "Ayodroid no-JIT: TCI interpreter QEMU, skipping JIT substrate"
+else
+    step "integrate Husk sources into QEMU, then rebuild it"
+    ./scripts/integrate_husk.sh
+    ./scripts/build_ios.sh qemurebuild
+fi
 
 step "guest kernel + firmware"
 ./scripts/fetch_phase0_guest.sh
