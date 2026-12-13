@@ -60,7 +60,8 @@ final class VMController: ObservableObject {
             "-kernel", bundle + "/vmlinuz-virt",
             "-initrd", bundle + "/initramfs-virt",
             "-append", "console=ttyAMA0 loglevel=7",
-            "-nographic", "-nic", "user,model=virtio-net-pci",
+            "-nographic", "-nic", "none",
+            "-device", "virtio-gpu-pci", "-device", "usb-ehci", "-device", "usb-tablet", "-device", "usb-kbd",
             "-L", bundle + "/pc-bios",
         ]
         log("Ayodroid GĐ1: QEMU TCI, no JIT\n" + args.joined(separator: " ") + "\n")
