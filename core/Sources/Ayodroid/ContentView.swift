@@ -14,7 +14,7 @@ struct ContentView: View {
                     Button(vm.running ? "Stop" : "Start") { vm.toggle() }
                         .buttonStyle(.borderedProminent).tint(.gray)
                 }.padding(12)
-                if let img = vm.screen { Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 420) }
+                if let img = vm.screen { Image(uiImage: img).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 560) }
                 Button("Chụp màn hình guest") { vm.refreshScreen() }
                     .onAppear { Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in if vm.running { vm.refreshScreen() } } }
                 ScrollView {
