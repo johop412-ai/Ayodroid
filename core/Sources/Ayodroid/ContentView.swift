@@ -16,7 +16,7 @@ struct ContentView: View {
                 }.padding(12)
                 if let img = vm.screen { Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 420) }
                 Button("Chụp màn hình guest") { vm.refreshScreen() }
-                    .onAppear { Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in if vm.running { vm.refreshScreen() } } }
+                    .onAppear { Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in if vm.running { vm.refreshScreen() } } }
                 ScrollView {
                     Text(vm.console.isEmpty ? "Giai đoạn 2: bàn phím, mạng, đĩa userdata." : vm.console)
                         .font(.system(.caption, design: .monospaced))
