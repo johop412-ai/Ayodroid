@@ -61,8 +61,8 @@ final class VMController: ObservableObject {
             "-accel", "tcg,tb-size=64,thread=multi,split-wx=off",
             "-kernel", bundle + "/vmlinuz-virt",
             "-initrd", bundle + "/initramfs-virt",
-            "-append", "console=ttyAMA0 loglevel=7",
-            "-nographic", "-nic", "none",
+            "-append", "console=ttyAMA0 console=tty0 loglevel=7",
+            "-display", "none", "-serial", "stdio", "-nic", "none",
             "-device", "virtio-gpu-pci", "-monitor", "unix:" + docs + "/mon.sock,server,nowait", "-device", "usb-ehci", "-device", "usb-tablet", "-device", "usb-kbd",
             "-L", bundle + "/pc-bios",
         ]
