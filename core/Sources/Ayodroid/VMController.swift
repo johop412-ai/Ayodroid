@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// Giai đoạn 1: nạp libqemu (TCI interpreter) và chạy guest Linux arm64.
 /// QEMU chạy trong tiến trình app; console guest nối qua pipe.
@@ -6,6 +7,7 @@ final class VMController: ObservableObject {
     @Published var console = ""
     @Published var state = "idle"
     @Published var running = false
+    @Published var screen: UIImage?
     private var thread: Thread?
     private var stdinWrite: Int32 = -1
     func send(_ line: String) { guard stdinWrite >= 0 else { return }; let t = line + "\n"; _ = t.withCString { write(stdinWrite, $0, strlen($0)) } }
@@ -61,7 +63,7 @@ final class VMController: ObservableObject {
             "-initrd", bundle + "/initramfs-virt",
             "-append", "console=ttyAMA0 loglevel=7",
             "-nographic", "-nic", "none",
-            "-device", "virtio-gpu-pci", "-device", "usb-ehci", "-device", "usb-tablet", "-device", "usb-kbd",
+            "-device", "virtio-gpu-pci", "-monitor", "unix:" + docs + "/mon.sock,server,nowait", "-device", "usb-ehci", "-device", "usb-tablet", "-device", "usb-kbd",
             "-L", bundle + "/pc-bios",
         ]
         log("Ayodroid GĐ1: QEMU TCI, no JIT\n" + args.joined(separator: " ") + "\n")
@@ -71,5 +73,39 @@ final class VMController: ObservableObject {
         qemuLoop()
         log("\nQEMU exited\n")
         DispatchQueue.main.async { self.running = false; self.state = "exited" }
+    }
+}
+
+extension VMController {
+    func refreshScreen() {
+        let docs = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true)[0]
+        DispatchQueue.global().async {
+            let fd = socket(AF_UNIX, SOCK_STREAM, 0); guard fd >= 0 else { return }
+            var addr = sockaddr_un(); addr.sun_family = sa_family_t(AF_UNIX)
+            let path = docs + "/mon.sock"
+            withUnsafeMutableBytes(of: &addr.sun_path) { $0.copyBytes(from: Array(path.utf8) + [0]) }
+            let len = socklen_t(MemoryLayout<sockaddr_un>.size)
+            let ok = withUnsafePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, len) } }
+            guard ok == 0 else { close(fd); return }
+            let cmd = "screendump " + docs + "/screen.ppm\n"
+            _ = cmd.withCString { write(fd, $0, strlen($0)) }
+            usleep(300000); close(fd)
+            guard let data = try? Data(contentsOf: URL(fileURLWithPath: docs + "/screen.ppm")) else { return }
+            // Parse P6 PPM
+            var idx = 0; var tokens: [String] = []
+            while tokens.count < 4 && idx < data.count {
+                while idx < data.count && [10,13,32,9].contains(data[idx]) { idx += 1 }
+                var t = ""; while idx < data.count && ![10,13,32,9].contains(data[idx]) { t.append(Character(UnicodeScalar(data[idx]))); idx += 1 }
+                tokens.append(t)
+            }
+            idx += 1
+            guard tokens.count == 4, let w = Int(tokens[1]), let h = Int(tokens[2]), data.count >= idx + w*h*3 else { return }
+            var rgba = [UInt8](repeating: 255, count: w*h*4)
+            for i in 0..<(w*h) { rgba[i*4] = data[idx+i*3]; rgba[i*4+1] = data[idx+i*3+1]; rgba[i*4+2] = data[idx+i*3+2] }
+            let cs = CGColorSpaceCreateDeviceRGB()
+            guard let ctx = CGContext(data: &rgba, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w*4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+                  let cg = ctx.makeImage() else { return }
+            DispatchQueue.main.async { self.screen = UIImage(cgImage: cg) }
+        }
     }
 }

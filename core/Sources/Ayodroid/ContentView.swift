@@ -14,6 +14,8 @@ struct ContentView: View {
                     Button(vm.running ? "Stop" : "Start") { vm.toggle() }
                         .buttonStyle(.borderedProminent).tint(.gray)
                 }.padding(12)
+                if let img = vm.screen { Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 320) }
+                Button("Chụp màn hình guest") { vm.refreshScreen() }
                 ScrollView {
                     Text(vm.console.isEmpty ? "Giai đoạn 2: bàn phím, mạng, đĩa userdata." : vm.console)
                         .font(.system(.caption, design: .monospaced))
