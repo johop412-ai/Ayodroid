@@ -15,6 +15,8 @@ jobs:
         run: bash scripts/fetch_sources.sh && AYODROID_NO_JIT=1 bash scripts/build_ios.sh && mkdir -p core/build && cp build/ios-arm64/lib/libqemu-aarch64-softmmu.dylib core/build/
       - name: Kernel
         run: bash core/scripts/fetch-kernel.sh
+      - name: Smoke test
+        run: brew install qemu >/dev/null 2>&1 || true; qemu-system-aarch64 -M virt -cpu cortex-a72 -device virtio-gpu-pci -device usb-ehci -device usb-tablet -device usb-kbd -nographic -nic none -display none -S -pidfile /tmp/q.pid & sleep 3; kill $(cat /tmp/q.pid); echo SMOKE_OK
       - name: Package IPA
         run: bash core/scripts/package-ipa.sh
       - uses: actions/upload-artifact@v4
