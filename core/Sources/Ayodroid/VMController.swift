@@ -63,7 +63,7 @@ final class VMController: ObservableObject {
             "-initrd", bundle + "/initramfs-virt",
             "-append", "console=ttyAMA0 console=tty0 loglevel=7",
             "-display", "none", "-serial", "stdio", "-nic", "none",
-            "-device", "virtio-gpu-pci", "-monitor", "unix:" + docs + "/mon.sock,server,nowait", "-device", "usb-ehci", "-device", "usb-tablet", "-device", "usb-kbd",
+            "-device", "ramfb", "-device", "virtio-gpu-pci", "-monitor", "unix:" + docs + "/mon.sock,server,nowait", "-device", "usb-ehci", "-device", "usb-tablet", "-device", "usb-kbd",
             "-L", bundle + "/pc-bios",
         ]
         log("Ayodroid GĐ1: QEMU TCI, no JIT\n" + args.joined(separator: " ") + "\n")
